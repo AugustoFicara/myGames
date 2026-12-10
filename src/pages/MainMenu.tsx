@@ -262,7 +262,7 @@ export default function MainMenu() {
                     <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4 align-items-start">
                         {filteredGames.map(game => {
                             const isPlatinado = game.status === 'Platinado';
-                            const isLongReview = (game.review?.length ?? 0) > 110;
+                            const isLongReview = (game.review?.length ?? 0) > 85;
                             const isExpanded = game.id ? !!expandedReviews[game.id] : false;
 
                             return (
