@@ -11,8 +11,8 @@ function App() {
     return (
       <div data-bs-theme="dark" className="min-vh-100 text-bg-dark">
         <AuthPage
-          onLoginSuccess={(newToken) => {
-            setToken(newToken);
+          onLoginSuccess={() => {
+            setToken(localStorage.getItem('token'));
           }}
         />
       </div>
@@ -22,7 +22,7 @@ function App() {
   return (
     <Router>
       <div data-bs-theme="dark" className="min-vh-100 text-bg-dark">
-        <AppRoutes />|
+        <AppRoutes />
       </div>
     </Router>
   )
