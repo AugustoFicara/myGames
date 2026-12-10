@@ -10,6 +10,7 @@ export default function MainMenu() {
     const [searchQuery, setSearchQuery] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingGameId, setEditingGameId] = useState<number | null>(null);
+    const [expandedReviews, setExpandedReviews] = useState<Record<number, boolean>>({});
 
     const [formData, setFormData] = useState<Game>({
         title: '',
@@ -76,7 +77,7 @@ export default function MainMenu() {
     }, [formData.title]);
 
     const handleSelectSuggestion = (rawgGame: RawgGame) => {
-        setSkipNextSearch(true); // Evita que vuelva a desplegar la lista al autocompletar
+        setSkipNextSearch(true);
         setFormData({
             ...formData,
             title: rawgGame.name,
@@ -138,6 +139,14 @@ export default function MainMenu() {
         setShowDropdown(false);
         setSuggestions([]);
         setFormData({ title: '', platform: 'PC', score: 80, status: 'Jugando', coverUrl: '', review: '' });
+    };
+
+    const toggleReview = (id?: number) => {
+        if (!id) return;
+        setExpandedReviews(prev => ({
+            ...prev,
+            [id]: !prev[id]
+        }));
     };
 
     const stats = useMemo(() => {
@@ -250,13 +259,16 @@ export default function MainMenu() {
                         <p className="small">Hacé clic en "+ Agregar Juego" para registrar el primero del 2027.</p>
                     </div>
                 ) : (
-                    <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+                    <div className="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4 align-items-start">
                         {filteredGames.map(game => {
                             const isPlatinado = game.status === 'Platinado';
+                            const isLongReview = (game.review?.length ?? 0) > 110;
+                            const isExpanded = game.id ? !!expandedReviews[game.id] : false;
+
                             return (
                                 <div className="col" key={game.id}>
                                     <div
-                                        className={`card h-100 shadow-sm position-relative ${isPlatinado
+                                        className={`card shadow-sm position-relative ${isPlatinado
                                             ? 'bg-primary bg-gradient text-white border-info'
                                             : 'border-secondary'
                                             }`}
@@ -308,10 +320,32 @@ export default function MainMenu() {
                                             </div>
 
                                             {game.review && (
-                                                <p className={`card-text small mb-0 flex-grow-1 ${isPlatinado ? 'text-white-50' : 'text-muted'}`}
-                                                    style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                                                    "{game.review}"
-                                                </p>
+                                                <div>
+                                                    <p
+                                                        className={`card-text small mb-1 ${isPlatinado ? 'text-white-50' : 'text-muted'}`}
+                                                        style={
+                                                            isExpanded
+                                                                ? { whiteSpace: 'pre-line' }
+                                                                : {
+                                                                    display: '-webkit-box',
+                                                                    WebkitLineClamp: 3,
+                                                                    WebkitBoxOrient: 'vertical',
+                                                                    overflow: 'hidden',
+                                                                }
+                                                        }
+                                                    >
+                                                        "{game.review}"
+                                                    </p>
+                                                    {isLongReview && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => toggleReview(game.id)}
+                                                            className={`btn btn-link btn-sm p-0 text-decoration-none fw-semibold mt-1 ${isPlatinado ? 'text-white' : 'text-success'}`}
+                                                        >
+                                                            {isExpanded ? 'Ver menos' : 'Ver más'}
+                                                        </button>
+                                                    )}
+                                                </div>
                                             )}
                                         </div>
                                     </div>
