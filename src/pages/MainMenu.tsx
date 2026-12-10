@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, type FormEvent } from 'react';
 import type { Game, GameStatus } from '../types/Game';
 import type { RawgGame } from '../types/RawgGame';
-import { getGames, createGame, deleteGame } from '../services/GameService';
+import { getGames, createGame, updateGame, deleteGame } from '../services/GameService';
 
 export default function MainMenu() {
     const [games, setGames] = useState<Game[]>([]);
@@ -9,6 +9,7 @@ export default function MainMenu() {
     const [isSaving, setIsSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingGameId, setEditingGameId] = useState<number | null>(null);
 
     const [formData, setFormData] = useState<Game>({
         title: '',
@@ -85,13 +86,33 @@ export default function MainMenu() {
         setSuggestions([]);
     };
 
-    // 3. Guardar juego en la Base de Datos
+    // Abrir modal en modo edición
+    const handleOpenEditModal = (game: Game) => {
+        setSkipNextSearch(true);
+        setEditingGameId(game.id ?? null);
+        setFormData({
+            title: game.title,
+            platform: game.platform,
+            score: game.score,
+            status: game.status,
+            coverUrl: game.coverUrl || '',
+            review: game.review || '',
+        });
+        setIsModalOpen(true);
+    };
+
+    // 3. Guardar o actualizar juego en la Base de Datos
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         setIsSaving(true);
         try {
-            const savedGame = await createGame(formData);
-            setGames([...games, savedGame]);
+            if (editingGameId) {
+                const updated = await updateGame(editingGameId, formData);
+                setGames(games.map(g => (g.id === editingGameId ? updated : g)));
+            } else {
+                const savedGame = await createGame(formData);
+                setGames([...games, savedGame]);
+            }
             closeModal();
         } catch (error) {
             alert('No se pudo guardar el juego. Verificá que el servidor de Java esté corriendo.');
@@ -113,6 +134,7 @@ export default function MainMenu() {
 
     const closeModal = () => {
         setIsModalOpen(false);
+        setEditingGameId(null);
         setShowDropdown(false);
         setSuggestions([]);
         setFormData({ title: '', platform: 'PC', score: 80, status: 'Jugando', coverUrl: '', review: '' });
@@ -242,13 +264,22 @@ export default function MainMenu() {
                                         onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.03)'}
                                         onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
                                     >
-                                        <button
-                                            onClick={() => handleDelete(game.id)}
-                                            className="btn btn-sm btn-dark position-absolute top-0 end-0 m-2 opacity-75"
-                                            title="Eliminar juego"
-                                        >
-                                            ×
-                                        </button>
+                                        <div className="position-absolute top-0 end-0 m-2 d-flex gap-1">
+                                            <button
+                                                onClick={() => handleOpenEditModal(game)}
+                                                className="btn btn-sm btn-dark opacity-75"
+                                                title="Editar juego"
+                                            >
+                                                ✎
+                                            </button>
+                                            <button
+                                                onClick={() => handleDelete(game.id)}
+                                                className="btn btn-sm btn-dark opacity-75"
+                                                title="Eliminar juego"
+                                            >
+                                                ×
+                                            </button>
+                                        </div>
 
                                         <div style={{ height: '250px', backgroundColor: '#2a2a2a', overflow: 'hidden' }}>
                                             {game.coverUrl ? (
@@ -291,7 +322,7 @@ export default function MainMenu() {
                 )}
             </main>
 
-            {/* MODAL DE AGREGAR JUEGO */}
+            {/* MODAL DE AGREGAR / EDITAR JUEGO */}
             {isModalOpen && (
                 <>
                     <div className="modal-backdrop fade show"></div>
@@ -299,7 +330,9 @@ export default function MainMenu() {
                         <div className="modal-dialog modal-dialog-centered">
                             <div className="modal-content border-secondary shadow">
                                 <div className="modal-header border-secondary">
-                                    <h5 className="modal-title fw-bold">Registrar Juego</h5>
+                                    <h5 className="modal-title fw-bold">
+                                        {editingGameId ? 'Editar Juego' : 'Registrar Juego'}
+                                    </h5>
                                     <button type="button" className="btn-close" onClick={closeModal}></button>
                                 </div>
 
@@ -408,7 +441,7 @@ export default function MainMenu() {
                                     <div className="modal-footer border-secondary">
                                         <button type="button" className="btn btn-outline-secondary" onClick={closeModal}>Cancelar</button>
                                         <button type="submit" className="btn btn-success" disabled={isSaving}>
-                                            {isSaving ? 'Guardando...' : 'Guardar'}
+                                            {isSaving ? 'Guardando...' : editingGameId ? 'Guardar Cambios' : 'Guardar'}
                                         </button>
                                     </div>
                                 </form>

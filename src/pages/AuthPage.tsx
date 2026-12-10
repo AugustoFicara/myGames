@@ -1,109 +1,170 @@
-import { useState } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 
-interface AuthProps {
-    onLoginSuccess: (token: string, username: string) => void;
+interface AuthPageProps {
+    onLoginSuccess: () => void;
 }
 
-export function AuthPage({ onLoginSuccess }: AuthProps) {
+export default function AuthPage({ onLoginSuccess }: AuthPageProps) {
     const [isRegister, setIsRegister] = useState(false);
     const [username, setUsername] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
-    const [loading, setLoading] = useState(false);
+    const [successMessage, setSuccessMessage] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
 
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    // Detectar si el usuario entró desde el enlace de confirmación del mail
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const verifyToken = params.get('verifyToken');
+
+        if (verifyToken) {
+            setIsLoading(true);
+            fetch(`${apiUrl}/api/auth/verify?token=${encodeURIComponent(verifyToken)}`)
+                .then(async (res) => {
+                    const data = await res.json();
+                    if (res.ok) {
+                        setSuccessMessage(data.message || '¡Cuenta confirmada! Ya podés iniciar sesión.');
+                        setIsRegister(false);
+                    } else {
+                        setError(data.message || 'El enlace de confirmación es inválido o expiró.');
+                    }
+                })
+                .catch(() => {
+                    setError('No se pudo conectar con el servidor para verificar la cuenta.');
+                })
+                .finally(() => {
+                    setIsLoading(false);
+                    // Limpiar el token de la barra de direcciones
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                });
+        }
+    }, [apiUrl]);
+
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         setError('');
-        setLoading(true);
+        setSuccessMessage('');
+        setIsLoading(true);
 
         const endpoint = isRegister ? '/api/auth/register' : '/api/auth/login';
-        const body = isRegister ? { username, email, password } : { email, password };
+        const payload = isRegister
+            ? { username, email, password }
+            : { email, password };
 
         try {
-            const res = await fetch(`${API_URL}${endpoint}`, {
+            const response = await fetch(`${apiUrl}${endpoint}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body),
+                body: JSON.stringify(payload),
             });
 
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.message || 'Credenciales inválidas');
+            const data = await response.json();
 
-            localStorage.setItem('token', data.token);
-            localStorage.setItem('username', data.username);
-            onLoginSuccess(data.token, data.username);
-        } catch (err: any) {
-            setError(err.message);
+            if (!response.ok) {
+                setError(data.message || 'Ocurrió un error al procesar la solicitud.');
+                return;
+            }
+
+            if (isRegister) {
+                setSuccessMessage(data.message || '¡Cuenta creada! Revisá tu correo para confirmarla.');
+                setIsRegister(false);
+                setPassword('');
+            } else {
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('username', data.username);
+                onLoginSuccess();
+            }
+        } catch (err) {
+            setError('Failed to fetch');
+            console.error(err);
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 
     return (
-        <div className="min-vh-100 d-flex align-items-center justify-content-center bg-dark text-light p-3">
-            <div className="card bg-black border-secondary p-4 shadow-lg" style={{ maxWidth: '400px', width: '100%' }}>
+        <div className="d-flex align-items-center justify-content-center min-vh-100" style={{ backgroundColor: '#121212' }}>
+            <div className="card border-secondary shadow-lg p-4" style={{ width: '100%', maxWidth: '400px', backgroundColor: '#181818' }}>
                 <div className="text-center mb-4">
-                    <h4 className="fw-bold mb-0">
+                    <h2 className="fw-bold text-white mb-1">
                         MyGames <span className="text-success">2027</span>
-                    </h4>
-                    <small className="text-secondary">
-                        {isRegister ? 'Creá tu cuenta para guardar tu colección' : 'Ingresá a tu colección'}
-                    </small>
+                    </h2>
+                    <p className="text-muted small mb-0">
+                        {isRegister ? 'Creá tu cuenta para guardar tu colección' : 'Iniciá sesión en tu colección'}
+                    </p>
                 </div>
 
-                {error && <div className="alert alert-danger py-2 small">{error}</div>}
+                {error && (
+                    <div className="alert alert-danger py-2 small" role="alert">
+                        {error}
+                    </div>
+                )}
+
+                {successMessage && (
+                    <div className="alert alert-success py-2 small" role="alert">
+                        {successMessage}
+                    </div>
+                )}
 
                 <form onSubmit={handleSubmit}>
                     {isRegister && (
                         <div className="mb-3">
-                            <label className="form-label small text-secondary">Usuario</label>
+                            <label className="form-label text-muted small">Usuario</label>
                             <input
                                 type="text"
-                                className="form-control bg-dark text-light border-secondary"
+                                required
+                                className="form-control bg-dark text-white border-secondary"
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
-                                required
                             />
                         </div>
                     )}
 
                     <div className="mb-3">
-                        <label className="form-label small text-secondary">Email</label>
+                        <label className="form-label text-muted small">Email</label>
                         <input
                             type="email"
-                            className="form-control bg-dark text-light border-secondary"
+                            required
+                            className="form-control bg-dark text-white border-secondary"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            required
                         />
                     </div>
 
                     <div className="mb-4">
-                        <label className="form-label small text-secondary">Contraseña</label>
+                        <label className="form-label text-muted small">Contraseña</label>
                         <input
                             type="password"
-                            className="form-control bg-dark text-light border-secondary"
+                            required
+                            className="form-control bg-dark text-white border-secondary"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            required
                         />
                     </div>
 
-                    <button type="submit" className="btn btn-success w-100 fw-semibold" disabled={loading}>
-                        {loading ? 'Cargando...' : isRegister ? 'Registrarme' : 'Ingresar'}
+                    <button
+                        type="submit"
+                        disabled={isLoading}
+                        className="btn btn-success w-100 fw-bold mb-3"
+                    >
+                        {isLoading ? 'Procesando...' : isRegister ? 'Registrarme' : 'Iniciar sesión'}
                     </button>
                 </form>
 
-                <div className="text-center mt-3">
+                <div className="text-center">
                     <button
                         type="button"
-                        className="btn btn-link btn-sm text-secondary text-decoration-none"
-                        onClick={() => setIsRegister(!isRegister)}
+                        className="btn btn-link text-muted text-decoration-none small p-0"
+                        onClick={() => {
+                            setIsRegister(!isRegister);
+                            setError('');
+                            setSuccessMessage('');
+                        }}
                     >
-                        {isRegister ? '¿Ya tenés cuenta? Iniciá sesión' : '¿No tenés cuenta? Registrate acá'}
+                        {isRegister ? '¿Ya tenés cuenta? Iniciá sesión' : '¿No tenés cuenta? Registrate'}
                     </button>
                 </div>
             </div>

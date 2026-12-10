@@ -42,6 +42,19 @@ export const createGame = async (game: Game): Promise<Game> => {
     return response.json();
 };
 
+export const updateGame = async (id: number, game: Game): Promise<Game> => {
+    const response = await fetch(`${API_URL}/${id}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(game),
+    });
+    if (!response.ok) {
+        handleUnauthorized(response.status);
+        throw new Error('Error al actualizar el juego');
+    }
+    return response.json();
+};
+
 export const deleteGame = async (id: number): Promise<void> => {
     const response = await fetch(`${API_URL}/${id}`, {
         method: 'DELETE',

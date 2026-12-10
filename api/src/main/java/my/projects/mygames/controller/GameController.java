@@ -51,6 +51,39 @@ public class GameController {
         return ResponseEntity.ok(savedGame);
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<Game> updateGame(@PathVariable Long id, @RequestBody Game updatedGame, Authentication auth) {
+        if (updatedGame.getScore() < 0 || updatedGame.getScore() > 100) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        Usuario usuario = usuarioRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+
+        return gameRepository.findById(id)
+                .map(game -> {
+                    if (game.getUsuario() == null || !game.getUsuario().getId().equals(usuario.getId())) {
+                        return ResponseEntity.status(HttpStatus.FORBIDDEN).<Game>build();
+                    }
+
+                    game.setTitle(updatedGame.getTitle());
+                    game.setPlatform(updatedGame.getPlatform());
+                    game.setScore(updatedGame.getScore());
+                    game.setStatus(updatedGame.getStatus());
+                    game.setCoverUrl(updatedGame.getCoverUrl());
+                    game.setReview(updatedGame.getReview());
+
+                    if (("Terminado".equals(updatedGame.getStatus()) || "Platinado".equals(updatedGame.getStatus()))
+                            && game.getDateCompleted() == null) {
+                        game.setDateCompleted(LocalDate.now());
+                    }
+
+                    Game saved = gameRepository.save(game);
+                    return ResponseEntity.ok(saved);
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteGame(@PathVariable Long id, Authentication auth) {
         Usuario usuario = usuarioRepository.findByEmail(auth.getName())
