@@ -142,7 +142,6 @@ export default function MainMenu() {
             <nav className="navbar navbar-expand-lg border-bottom mb-4" style={{ backgroundColor: '#1a1a1a' }}>
                 <div className="container">
                     <span className="navbar-brand fw-bold text-white d-flex align-items-center gap-2">
-                        <img src="/logo.svg" alt="MyGames Logo" width={32} height={28} />
                         <span>myGames <span className="text-success">2027</span></span>
                     </span>
                     <div className="d-flex flex-grow-1 mx-lg-4 my-2 my-lg-0">
@@ -367,6 +366,7 @@ export default function MainMenu() {
                                                     <option>PC</option>
                                                     <option>PS2</option>
                                                     <option>PS5</option>
+                                                    <option>Nintendo Switch 2</option>
                                                 </select>
                                             </div>
                                             <div className="col">
