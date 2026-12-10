@@ -141,8 +141,9 @@ export default function MainMenu() {
             {/* NAVBAR */}
             <nav className="navbar navbar-expand-lg border-bottom mb-4" style={{ backgroundColor: '#1a1a1a' }}>
                 <div className="container">
-                    <span className="navbar-brand fw-bold text-white">
-                        myGames <span className="text-success">2027</span>
+                    <span className="navbar-brand fw-bold text-white d-flex align-items-center gap-2">
+                        <img src="/logo.svg" alt="MyGames Logo" width={32} height={28} />
+                        <span>myGames <span className="text-success">2027</span></span>
                     </span>
                     <div className="d-flex flex-grow-1 mx-lg-4 my-2 my-lg-0">
                         <input
@@ -153,12 +154,28 @@ export default function MainMenu() {
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
                     </div>
-                    <button
-                        className="btn btn-success rounded-pill px-4 fw-bold"
-                        onClick={() => setIsModalOpen(true)}
-                    >
-                        + Agregar Juego
-                    </button>
+                    <div className="d-flex align-items-center gap-2">
+                        <button
+                            className="btn btn-success rounded-pill px-4 fw-bold"
+                            onClick={() => setIsModalOpen(true)}
+                        >
+                            + Agregar Juego
+                        </button>
+                        <span className="text-secondary small d-none d-md-inline ms-2">
+                            {localStorage.getItem('username')}
+                        </span>
+                        <button
+                            className="btn btn-outline-danger btn-sm rounded-pill px-3"
+                            onClick={() => {
+                                localStorage.removeItem('token');
+                                localStorage.removeItem('username');
+                                window.location.reload();
+                            }}
+                            title="Cerrar sesión"
+                        >
+                            Salir
+                        </button>
+                    </div>
                 </div>
             </nav>
 
@@ -219,8 +236,8 @@ export default function MainMenu() {
                                 <div className="col" key={game.id}>
                                     <div
                                         className={`card h-100 shadow-sm position-relative ${isPlatinado
-                                                ? 'bg-primary bg-gradient text-white border-info'
-                                                : 'border-secondary'
+                                            ? 'bg-primary bg-gradient text-white border-info'
+                                            : 'border-secondary'
                                             }`}
                                         style={{ transition: 'transform 0.2s' }}
                                         onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.03)'}
