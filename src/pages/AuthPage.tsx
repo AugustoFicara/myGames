@@ -4,7 +4,7 @@ interface AuthPageProps {
     onLoginSuccess: () => void;
 }
 
-export default function AuthPage({ onLoginSuccess }: AuthPageProps) {
+export function AuthPage({ onLoginSuccess }: AuthPageProps) {
     const [isRegister, setIsRegister] = useState(false);
     const [username, setUsername] = useState('');
     const [email, setEmail] = useState('');
@@ -90,7 +90,7 @@ export default function AuthPage({ onLoginSuccess }: AuthPageProps) {
             <div className="card border-secondary shadow-lg p-4" style={{ width: '100%', maxWidth: '400px', backgroundColor: '#181818' }}>
                 <div className="text-center mb-4">
                     <h2 className="fw-bold text-white mb-1">
-                        MyGames <span className="text-success">2027</span>
+                        myGames <span className="text-success">2027</span>
                     </h2>
                     <p className="text-muted small mb-0">
                         {isRegister ? 'Creá tu cuenta para guardar tu colección' : 'Iniciá sesión en tu colección'}
