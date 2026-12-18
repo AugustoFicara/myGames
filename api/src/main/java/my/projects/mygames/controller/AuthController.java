@@ -98,4 +98,9 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("token", token, "username", usuario.getUsername()));
     }
 
+    @GetMapping("/ping")
+    public ResponseEntity<?> ping() {
+        return ResponseEntity.ok(Map.of("status", "ok"));
+    }
+
 }
